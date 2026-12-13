@@ -16,6 +16,14 @@ import {
 import { CandlestickChart, type HoveredCandleSelection } from '@market-lens/chart-renderer'
 
 const SYMBOL = 'BTC/USD'
+const rawApiBaseUrl: unknown = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL =
+  typeof rawApiBaseUrl === 'string' ? rawApiBaseUrl.trim().replace(/\/+$/, '') : ''
+
+function apiUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return `${API_BASE_URL}${normalizedPath}`
+}
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `<main class="shell"><header class="topbar"><a class="brand" href="#"><span class="brand-mark">M</span><span>MARKET<span class="brand-light">LENS</span></span></a><div class="top-meta"><span id="top-status-dot" class="status-dot" data-state="connecting"></span> <span id="stream-mode">CONNECTING STREAM</span> <span class="divider"></span> BTC / USD</div><div class="top-right">TWELVE DATA <span id="live-pill" class="live-pill" data-state="connecting">CONNECTING</span></div></header><section class="workspace"><aside class="rail"><span class="rail-active">◫</span><span>⌁</span><span>◷</span><span>⚙</span></aside><div class="content"><div class="heading-row"><div><div class="eyebrow">MARKET OVERVIEW <span>/</span> SPOT MARKETS</div><h1>Bitcoin <span class="muted-title">/ US Dollar</span></h1><div class="symbol-line"><span class="symbol">BTC/USD</span><span class="market-open"><i></i> 24/7 MARKET</span></div></div><div class="price-block"><span class="price-label">LATEST AVAILABLE PRICE</span><strong id="latest-price">—</strong><span id="price-time" class="price-time">Waiting for historical data</span></div></div><div class="toolbar"><div class="timeframes" id="timeframes"></div><div class="toolbar-right"><span id="stream-status" class="stream-status" data-state="connecting"><i></i><span>Connecting…</span></span><span class="toolbar-sep"></span><span class="timezone">UTC</span></div></div><section class="chart-card"><div class="chart-head"><div class="chart-head-left"><span class="chart-title">BTC/USD</span><span class="chart-unit">· USD</span><span id="chart-tf-badge" class="chart-tf-badge">1MIN</span><span id="tf-feedback" class="tf-feedback" aria-live="polite"></span></div><div class="chart-legend"><span><i class="bull"></i> Bullish</span><span><i class="bear"></i> Bearish</span></div></div><div class="chart-wrap"><div id="chart" class="chart"></div><div id="state" class="chart-state"><span class="spinner"></span><span>Loading historical candles…</span></div></div><div class="inspector-bar" aria-label="Candle Intelligence Inspector"><div class="inspector-summary"><span class="inspector-title">Candle Inspector</span><span id="inspector-dir" class="inspector-dir" data-dir="idle">Idle</span><span id="inspector-time" class="inspector-time">Hover a candlestick</span></div><div class="inspector-metrics"><div class="inspector-item"><span>Body</span><strong id="inspector-body" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>Upper Wick</span><strong id="inspector-upper" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>Lower Wick</span><strong id="inspector-lower" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>Range</span><strong id="inspector-range" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>Body / Range</span><strong id="inspector-body-pct" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>ATR(14)</span><strong id="inspector-atr" data-tone="muted">N/A</strong></div><div class="inspector-item"><span>ATR Norm</span><strong id="inspector-atr-norm" data-tone="muted">N/A</strong></div></div></div><div class="chart-foot"><span>OHLC · UTC BUCKETS</span><span id="candle-count">— candles</span></div></section><section class="integrity-panel" aria-label="Market Data Integrity Lens"><div class="integrity-head"><div class="integrity-title-wrap"><span class="integrity-title">Market Data Integrity Lens</span><span class="integrity-sub">STREAM TELEMETRY</span></div><span id="integrity-badge" class="integrity-badge" data-tone="warning"><i></i><span>Connecting</span></span></div><div class="integrity-grid"><div class="integrity-cell"><span class="integrity-label">Feed Status</span><strong id="integrity-feed" class="integrity-value" data-tone="warning">Connecting</strong><span id="integrity-feed-note" class="integrity-meta">SSE stream</span></div><div class="integrity-cell"><span class="integrity-label">Last Update</span><strong id="integrity-last-update" class="integrity-value" data-tone="muted">—</strong><span id="integrity-last-age" class="integrity-meta">Awaiting update</span></div><div class="integrity-cell"><span class="integrity-label">Duplicate Events</span><strong id="integrity-duplicates" class="integrity-value" data-tone="muted">—</strong><span id="integrity-duplicates-meta" class="integrity-meta">Unavailable</span></div><div class="integrity-cell"><span class="integrity-label">Out-of-Order Rejected</span><strong id="integrity-ooo-rejected" class="integrity-value" data-tone="muted">—</strong><span id="integrity-ooo-meta" class="integrity-meta">Unavailable</span></div><div class="integrity-cell"><span class="integrity-label">Missing Sequences</span><strong id="integrity-missing-seq" class="integrity-value" data-tone="muted">—</strong><span id="integrity-missing-meta" class="integrity-meta">Unavailable</span></div><div class="integrity-cell"><span class="integrity-label">Detected Data Gaps</span><strong id="integrity-gaps" class="integrity-value" data-tone="muted">—</strong><span id="integrity-gaps-meta" class="integrity-meta">Unavailable</span></div></div></section><footer><span>MARKET LENS <b>FOUNDATION</b></span><span>Prices and candles provided by Twelve Data</span></footer></div></section></main>`
 
@@ -568,7 +576,7 @@ async function selectTimeframe(timeframe: Timeframe, reconnectOnly = false): Pro
     }
   }
 
-  const eventSource = new EventSource(`/api/stream?timeframe=${encodeURIComponent(timeframe)}`)
+  const eventSource = new EventSource(apiUrl(`/api/stream?timeframe=${encodeURIComponent(timeframe)}`))
 
   const onOpen = (): void => {
     if (!isCurrentSession()) return
@@ -648,9 +656,10 @@ async function selectTimeframe(timeframe: Timeframe, reconnectOnly = false): Pro
   if (reconnectOnly) return
 
   try {
-    const response = await fetch(`/api/history?symbol=BTC%2FUSD&timeframe=${encodeURIComponent(timeframe)}`, {
-      signal: abortController.signal,
-    })
+    const response = await fetch(
+      apiUrl(`/api/history?symbol=BTC%2FUSD&timeframe=${encodeURIComponent(timeframe)}`),
+      { signal: abortController.signal },
+    )
     const payload: unknown = await response.json()
     if (!isCurrentSession()) return
     if (!response.ok) {

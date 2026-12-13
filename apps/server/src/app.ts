@@ -21,8 +21,42 @@ function sendJson(
 
 export function createMarketLensServer(livePipeline?: LiveMarketPipeline): Server {
   return createServer((request, response) => {
+    const allowedOrigin = process.env["FRONTEND_ORIGIN"];
+    const requestOrigin = request.headers.origin;
+    if (requestOrigin !== undefined) response.setHeader("Vary", "Origin");
+    if (allowedOrigin && requestOrigin === allowedOrigin) {
+      response.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    }
+
     const method = request.method ?? "GET";
     const url = new URL(request.url ?? "/", "http://localhost");
+
+    if (method === "OPTIONS") {
+      if (requestOrigin !== undefined && requestOrigin !== allowedOrigin) {
+        sendJson(response, 403, { error: "cors_origin_denied", message: "This origin is not allowed." });
+        return;
+      }
+      const requestedMethod = request.headers["access-control-request-method"]?.toUpperCase();
+      if (requestedMethod !== undefined && requestedMethod !== "GET" && requestedMethod !== "OPTIONS") {
+        sendJson(response, 405, { error: "cors_method_denied", message: "Only GET and OPTIONS are allowed for cross-origin requests." });
+        return;
+      }
+      const requestedHeaders = (request.headers["access-control-request-headers"] ?? "")
+        .split(",")
+        .map((header) => header.trim().toLowerCase())
+        .filter(Boolean);
+      if (requestedHeaders.some((header) => header !== "content-type")) {
+        sendJson(response, 400, { error: "cors_header_denied", message: "Only the Content-Type request header is allowed." });
+        return;
+      }
+      response.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+      if (requestedHeaders.includes("content-type")) {
+        response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      }
+      response.writeHead(204, { "cache-control": "no-store" });
+      response.end();
+      return;
+    }
 
     if (method === "GET" && url.pathname === "/api/health") {
       sendJson(response, 200, {
