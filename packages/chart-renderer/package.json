@@ -1,0 +1,33 @@
+{
+  "name": "@market-lens/chart-renderer",
+  "version": "0.1.0",
+  "description": "Browser Canvas 2D rendering surface and input adapters for the Market Lens chart engine.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@market-lens/chart-core": "0.1.0",
+    "@market-lens/shared": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

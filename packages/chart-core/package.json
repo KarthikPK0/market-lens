@@ -1,0 +1,31 @@
+{
+  "name": "@market-lens/chart-core",
+  "version": "0.1.0",
+  "description": "Portable, framework- and platform-independent chart state, scales and interaction mathematics for Market Lens.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@market-lens/shared": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "market-lens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Market Lens: a framework-independent, real-time financial charting library and its Twelve Data Hackathon demonstration app.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @market-lens/web --",
+    "dev:server": "npm run build -w @market-lens/shared && npm run dev -w @market-lens/server",
+    "build:libs": "npm run build -w @market-lens/shared && npm run build -w @market-lens/market-data && npm run build -w @market-lens/chart-core && npm run build -w @market-lens/chart-renderer",
+    "build": "npm run build:libs && npm run build -w @market-lens/server && npm run build -w @market-lens/web",
+    "typecheck": "npm run typecheck -w @market-lens/shared && npm run typecheck -w @market-lens/market-data && npm run typecheck -w @market-lens/chart-core && npm run typecheck -w @market-lens/chart-renderer && npm run typecheck -w @market-lens/server && npm run typecheck -w @market-lens/web",
+    "test": "npm run build:libs && node --test \"packages/*/src/**/*.test.ts\" && npm run test -w @market-lens/server",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "check": "npm run typecheck && npm run check:boundaries && npm test",
+    "preview": "npm run preview -w @market-lens/web --"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "UNLICENSED"
+}

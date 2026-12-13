@@ -1,0 +1,24 @@
+{
+  "name": "@market-lens/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Twelve Data Hackathon demonstration application for the Market Lens charting library.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@market-lens/chart-renderer": "0.1.0",
+    "@market-lens/shared": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

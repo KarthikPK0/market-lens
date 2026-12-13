@@ -1,0 +1,141 @@
+{
+  "info": {
+    "_postman_id": "2da21686-38f1-48be-99d9-6283d99ea2e1",
+    "name": "Market Lens API",
+    "description": "Requests for the existing Market Lens local backend. History requires TWELVE_DATA_API_KEY to be configured in the server process. The key is never sent by this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8787",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Checks that the Market Lens HTTP server is responding. No authentication or provider connection is required.",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health",
+        "description": "GET {{baseUrl}}/api/health"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "let body;",
+              "pm.test('returns valid JSON health data', function () { body = pm.response.json(); pm.expect(body.status).to.eql('ok'); pm.expect(body.service).to.eql('@market-lens/server'); pm.expect(Number.isFinite(Date.parse(body.time))).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Metadata",
+      "description": "Returns server metadata and the supported timeframe identifiers: 1min, 5min, 15min, 1h, 4h, and 1day.",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/metadata",
+        "description": "GET {{baseUrl}}/api/metadata"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "let body;",
+              "pm.test('returns valid metadata JSON', function () { body = pm.response.json(); pm.expect(body.service).to.eql('@market-lens/server'); pm.expect(body.timeframes).to.eql(['1min', '5min', '15min', '1h', '4h', '1day']); pm.expect(body.providerStatus).to.be.a('string'); pm.expect(body.note).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BTC/USD History — 1min",
+      "description": "Fetches up to 300 validated BTC/USD candles for the selected timeframe. Supported timeframe values: 1min, 5min, 15min, 1h, 4h, 1day. Replace the timeframe query value to request another supported interval. The server must have TWELVE_DATA_API_KEY configured; credentials are not stored in this collection.",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/history?symbol=BTC%2FUSD&timeframe=1min",
+        "description": "GET {{baseUrl}}/api/history?symbol=BTC%2FUSD&timeframe=1min"
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "let body;",
+              "pm.test('returns valid history JSON and response contract', function () { body = pm.response.json(); pm.expect(body.symbol).to.eql('BTC/USD'); pm.expect(body.timeframe).to.eql('1min'); pm.expect(body.candles).to.be.an('array'); pm.expect(body.streamId).to.be.a('string'); pm.expect(body.throughSequence).to.be.a('number'); pm.expect(body.integrity === null || typeof body.integrity === 'object').to.eql(true); });",
+              "if (body && Array.isArray(body.candles)) {",
+              "  pm.test('each candle has valid structure, OHLC, and ascending unique timestamps', function () {",
+              "    let previous = -1;",
+              "    body.candles.forEach(function (c) {",
+              "      pm.expect(c.symbol).to.eql('BTC/USD'); pm.expect(c.timeframe).to.eql('1min');",
+              "      pm.expect(Number.isSafeInteger(c.timestamp)).to.eql(true); pm.expect(c.timestamp).to.be.above(previous); previous = c.timestamp;",
+              "      ['open', 'high', 'low', 'close'].forEach(function (key) { pm.expect(Number.isFinite(c[key])).to.eql(true); });",
+              "      pm.expect(c.high).to.be.at.least(c.low); pm.expect(c.open).to.be.within(c.low, c.high); pm.expect(c.close).to.be.within(c.low, c.high);",
+              "      pm.expect(c.volume === null || (Number.isFinite(c.volume) && c.volume >= 0)).to.eql(true); pm.expect(typeof c.isFinal).to.eql('boolean');",
+              "    });",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BTC/USD Live Stream — 1min (SSE)",
+      "description": "Opens the backend Server-Sent Events stream for 1min candles. Supported timeframe values: 1min, 5min, 15min, 1h, 4h, 1day. This is a long-lived streaming connection; Postman may keep the request open, so stop it manually when finished. Live streaming requires the server to have TWELVE_DATA_API_KEY configured and an available provider feed.",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "text/event-stream" }
+        ],
+        "url": "{{baseUrl}}/api/stream?timeframe=1min",
+        "description": "GET {{baseUrl}}/api/stream?timeframe=1min — long-lived SSE connection; manually terminate if needed."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('uses the SSE content type', function () { pm.expect(pm.response.headers.get('Content-Type')).to.match(/^text\\/event-stream/i); });",
+              "const lines = pm.response.text().split(/\\r?\\n/).filter(function (line) { return line.startsWith('data:'); });",
+              "pm.test('contains at least one SSE data frame', function () { pm.expect(lines.length).to.be.above(0); });",
+              "lines.forEach(function (line) {",
+              "  let event;",
+              "  pm.test('SSE data frame contains valid JSON', function () { event = JSON.parse(line.slice(5).trim()); pm.expect(event).to.be.an('object'); });",
+              "  if (!event) return;",
+              "  pm.test('SSE event uses a documented event type', function () { pm.expect(event.type).to.be.oneOf(['snapshot', 'market.status', 'candle.update', 'candle.final']); });",
+              "  if (event.type === 'snapshot') {",
+              "    pm.test('snapshot follows the live snapshot contract', function () { pm.expect(event.symbol).to.eql('BTC/USD'); pm.expect(event.timeframe).to.eql('1min'); pm.expect(event.candles).to.be.an('array'); pm.expect(event.streamId).to.be.a('string'); pm.expect(event.throughSequence).to.be.a('number'); pm.expect(event.integrity).to.be.an('object'); });",
+              "  } else if (event.type === 'candle.update' || event.type === 'candle.final') {",
+              "    pm.test('candle event follows the canonical event contract', function () { pm.expect(event.symbol).to.eql('BTC/USD'); pm.expect(event.timeframe).to.eql('1min'); pm.expect(event.streamId).to.be.a('string'); pm.expect(Number.isSafeInteger(event.sequence)).to.eql(true); pm.expect(event.revision).to.be.a('number'); pm.expect(event.candle.symbol).to.eql('BTC/USD'); pm.expect(event.candle.timeframe).to.eql('1min'); pm.expect(event.candle.volume).to.eql(null); });",
+              "  } else if (event.type === 'market.status') {",
+              "    pm.test('market status event follows its contract', function () { pm.expect(event.symbol).to.eql('BTC/USD'); pm.expect(Number.isSafeInteger(event.sequence)).to.eql(true); pm.expect(event.status.symbol).to.eql('BTC/USD'); pm.expect(event.status.feed).to.be.oneOf(['connecting', 'connected', 'reconnecting', 'stale', 'disconnected']); });",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
